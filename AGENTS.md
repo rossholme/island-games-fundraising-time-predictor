@@ -36,6 +36,11 @@ Use the format `<type>(<scope>): <imperative summary>` (subject line <= 72 chara
 - `feat(races): add 20% capped prize pool calculator`
 - `test(stripe): verify webhook idempotency on duplicate events`
 
+### Commit Granularity
+- For issue-driven work, prefer one focused commit per independently verifiable checklist item.
+- Keep an item's implementation and directly related tests together.
+- Combine checklist items when they are tightly coupled or separating them would leave a broken or incoherent intermediate state; avoid splitting solely to increase the commit count.
+
 ### Branch Naming
 Work on feature branches and merge into `main` via Pull Requests:
 - `feat/<kebab-case-summary>` (e.g. `feat/stripe-checkout-flow`)
