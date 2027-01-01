@@ -1,7 +1,7 @@
 # Functional Requirements Specification (FRS)
 **Project:** Island Games Time Prediction Fundraiser  
-**Status:** Draft v1.0  
-**Last Updated:** 2026-12-29  
+**Status:** Draft v2.0  
+**Last Updated:** 2027-01-01  
 
 ---
 
@@ -23,7 +23,7 @@ Beyond serving as a live fundraising tool, this repository is designed as a **po
 | **Prize Pool Formula** | **20% (1/5th)** of gross ticket revenue for that race, **capped** at a configurable maximum (e.g. **£25.00** or **£50.00** per race). |
 | **Fundraising Allocation** | **80%** of gross revenue, plus **100%** of any revenue above the prize cap threshold (e.g. once total raised exceeds £125 for a £25 cap, or £250 for a £50 cap). |
 | **Example (Cap = £25)** | 20 tickets sold (£50 total) → Jackpot = £10 (20%), Fund = £40.<br>80 tickets sold (£200 total) → 20% = £40, capped at **£25** Jackpot, Fund = **£175**. |
-| **Processing Fees** | Stripe fees (typically ~1.5% + 20p UK cards) should be tracked transparently in reporting; optionally allow supporters to "cover the fee" or absorb from the fundraising share. |
+| **Processing Fees** | Stripe fees (typically ~1.5% + 20p UK cards) are absorbed from the fundraising share for MVP so supporters pay a flat **£2.50 × tickets** at checkout. |
 
 ---
 
@@ -36,17 +36,17 @@ Beyond serving as a live fundraising tool, this repository is designed as a **po
 ## 4. Functional Requirements
 
 ### 4.1 Public Race & Fundraising Hub
-- **FR-1.1 Hero & Story:** Display athlete profile, Island Games goal, total funds raised across all races, and a cost breakdown (travel, kit, entry fees).
+- **FR-1.1 Hero & Story:** Display athlete profile, Strava profile link, total funds raised across all races, and a cost.
 - **FR-1.2 Race Cards:** List upcoming, closed (awaiting result), and completed races with:
   - Race name, distance, date/time, and countdown to prediction cutoff
   - Current total raised, current jackpot size (live-calculated up to cap), and ticket count
-  - Athlete's PB / target time hint (optional, helps supporters make informed guesses)
+  - Optional link (`race_url`) to the official race/course page so supporters can research the course
 - **FR-1.3 Live Guess Board / Activity Feed:** Show anonymized or first-name/initial guesses (e.g. *"Alex M. — 18:42"*) and optional supporter cheer messages to create social proof and prevent duplicate-feeling blind guesses.
 
 ### 4.2 Prediction & Ticket Purchase Flow
 - **FR-2.1 Time Input:** Intuitive time picker (`HH:MM:SS` or `MM:SS` depending on race distance, with optional tenths/hundredths if relevant) with clear validation against impossible times.
 - **FR-2.2 Multi-Ticket Cart:** Supporters can submit 1 or more time predictions in a single transaction (£2.50 × N).
-- **FR-2.3 Duplicate Guess Policy:** Configurable per race—either allow multiple people to pick the same time (split pot on tie) or enforce unique times per race. *(Recommended: allow duplicate times and split jackpot equally on exact tie, as it avoids race-condition frustration at checkout).*
+- **FR-2.3 Duplicate Guess Policy:** Multiple supporters may pick the same predicted time; exact ties split the jackpot equally.
 - **FR-2.4 Cutoff Enforcement:** Predictions automatically lock at a configured `closes_at` timestamp (e.g., 15 minutes before race start), enforced on both UI and backend API.
 
 ### 4.3 Payments & Ticket Persistence (Stripe)
@@ -60,10 +60,7 @@ Beyond serving as a live fundraising tool, this repository is designed as a **po
 - **FR-4.1 Admin Authentication:** Protected Django Admin (`/admin/`) or custom staff-only dashboard restricted to the organizer.
 - **FR-4.2 Official Result Entry:** Admin enters the official finish time in milliseconds/seconds.
 - **FR-4.3 Winner Calculation:** System computes `abs(predicted_time_ms - actual_time_ms)` for all `CONFIRMED` tickets in that race and ranks the closest guess(es).
-- **FR-4.4 Tie-Breaking Rule:** If two or more confirmed tickets have the exact same absolute difference (e.g., 2 seconds fast vs. 2 seconds slow, or identical guesses):
-  - **Option A (Recommended):** Split the jackpot equally among tied winners.
-  - **Option B:** Earliest confirmed purchase timestamp wins.
-  - *Must be stated clearly in the public Race Rules modal.*
+- **FR-4.4 Tie-Breaking Rule:** If two or more confirmed tickets have the exact same absolute difference (e.g., 2 seconds fast vs. 2 seconds slow, or identical guesses), the jackpot is **split equally** among tied winners. This rule must be stated clearly in the public Race Rules section.
 - **FR-4.5 DNS / Race Cancellation:** Admin can mark a race as `CANCELLED` (triggering manual/automated Stripe refunds or rolling entries to another race per stated rules).
 
 ---
@@ -84,6 +81,7 @@ races
   slug (text, unique)
   title (text)                 -- e.g. "Island Games 5000m Final"
   distance_label (text)        -- e.g. "5,000m"
+  race_url (text, nullable)    -- optional link to official race/course page
   starts_at (timestamptz)
   closes_at (timestamptz)
   ticket_price_pence (int)     -- default 250 (£2.50)
@@ -136,3 +134,14 @@ stripe_events
 - **Payments:** **Stripe Python SDK** (`stripe`) — Stripe Checkout Sessions + verified Webhooks
 - **Testing:** `pytest` + `pytest-django` (unit tests for prize-pool math, cutoff locks, tie-breakers, and mocked Stripe webhook idempotency)
 - **Code Quality & CI/CD:** `ruff` (linting/formatting) + GitHub Actions (lint + `pytest` on every PR)
+
+---
+
+## 9. UI & Visual Design Direction
+- **Theme:** **Retro Regatta Poster** — thick crisp borders, hard offset shadows, tabular monospace race times, racing stripes, and perforated ticket-stub styling.
+- **Color Palette:**
+  - **Warm Cream** (canvas): `#F5F0E6`
+  - **IOW Flag Navy** (hero, borders, ink, shadows): `#012A87`
+  - **IOW Solent Blue** (stripes, badges): `#5881BB`
+  - **Crisp White** (card surfaces, dividers): `#FFFFFF`
+  - **Ryde Harriers Red** (CTAs, live badges, racing stripe): `#D21F26`
